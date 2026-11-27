@@ -21,6 +21,9 @@ export default async function RootLayout({ children, params }: { children: React
         <body>
             <a className="skip-link" href="#page-content">{translate(messages, 'accessibility.skipToContent')}</a>
             {origin && <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />}
+            {process.env.NEXT_PUBLIC_TEMPLATE_DEMO === 'true' && (
+                <aside lang="en" className="template-demo-notice">Demo mode · Sample data · Account and trading actions are unavailable</aside>
+            )}
             <Providers locale={locale} messages={messages}><div id="page-content" tabIndex={-1}>{children}</div></Providers>
         </body>
     </html>;

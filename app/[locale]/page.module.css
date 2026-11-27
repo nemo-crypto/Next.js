@@ -4,3 +4,9 @@
 .main ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; list-style: none; }
 .main a { display: block; padding: 20px; border: 1px solid #8885; border-radius: 12px; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .main a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.languages { margin-top: 24px; }
+.languages summary { width: fit-content; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.languages ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.languages a { padding: 10px 12px; }
+.languages a[aria-current='page'] { font-weight: 700; }

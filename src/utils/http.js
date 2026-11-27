@@ -22,6 +22,14 @@ export function clearPending() {
 }
 request.interceptors.request.use(config => {
     if (typeof window === 'undefined') return config;
+    if (process.env.NEXT_PUBLIC_TEMPLATE_DEMO === 'true') {
+        if (!config.url?.startsWith('/api/template-demo/')) {
+            throw new Error('Use the local demo API in template mode.');
+        }
+        config.headers.delete('exchange-token');
+        config.headers.delete('dfp');
+        return config;
+    }
     const params = {
         appName: navigator.appName, appCodeName: navigator.appCodeName,
         appVersion: navigator.appVersion, userAgent: navigator.userAgent,

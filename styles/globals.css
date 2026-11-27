@@ -181,3 +181,12 @@ html[theme='dark'] :where(a, button, input, select, textarea, [tabindex]):focus-
 .page-feedback { max-width: 720px; padding: 64px 24px; margin: 0 auto; line-height: 1.7; }
 .page-feedback h1 { font-size: 28px; margin-bottom: 16px; }
 .page-feedback button, .page-feedback a { display: inline-block; width: auto; height: auto; margin-top: 20px; padding: 12px 20px; border: 1px solid currentColor; border-radius: 8px; cursor: pointer; }
+
+.template-demo-notice {
+    padding: 10px 16px;
+    background: #183256;
+    color: #fff;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+}

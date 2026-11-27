@@ -9,7 +9,7 @@ export function getSiteUrl(value = process.env.NEXT_PUBLIC_SITE_URL || process.e
     } catch { return undefined; }
 }
 export function isIndexable() {
-    return process.env.APP_ENV !== 'qa' && process.env.NEXT_PUBLIC_INDEXABLE === 'true' && Boolean(getSiteUrl());
+    return process.env.NEXT_PUBLIC_TEMPLATE_DEMO !== 'true' && process.env.APP_ENV !== 'qa' && process.env.NEXT_PUBLIC_INDEXABLE === 'true' && Boolean(getSiteUrl());
 }
 export function pageMetadata({ title, description, locale, path, noindex = false }: {
     title: string; description: string; locale: string; path: string; noindex?: boolean;

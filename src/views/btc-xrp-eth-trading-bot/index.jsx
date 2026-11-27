@@ -1467,11 +1467,7 @@ const AutoInvest = () => {
                 <div className={Style.banner}>
                     <div className={classNames(['basic', Style.banner_box])}>
                         <div className={Style.info}>
-                            <div className={Style.info1}>
-                                {/* Auto Invest */}
-
-                                {t('Auto_Invest')}
-                            </div>
+                            <h1 className={Style.info1}>{t('Auto_Invest')}</h1>
                             <div className={Style.info2}>
                                 <span>{t('Spread_out_your_investments_')}</span>
 

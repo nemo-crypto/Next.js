@@ -24,12 +24,12 @@ try {
         await delay(100);
     }
     assert.ok(ready, 'Temporary verification server did not start');
-    for (const path of ['/demos/ssr', '/ko/demos/ssr']) {
+    for (const path of ['/demos/ssr', '/ko/demos/ssr', '/api/template-demo/exchange-web-gateway/converter/mainInfo']) {
         const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(5000) });
         assert.equal(response.status, 404, path);
         await response.arrayBuffer();
     }
-    console.log('PASS: Demo flag disabled — English and Korean URLs return HTTP 404');
+    console.log('PASS: Both demo features are disabled in the production build');
 } finally {
     child.kill('SIGTERM');
     const timer = setTimeout(() => child.kill('SIGKILL'), 5000);

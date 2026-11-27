@@ -4,18 +4,20 @@
 
 版本依据：2026-11-14 核对 npm stable，并验证工具链兼容范围；实际安装版本以 `package.json`、`pnpm-lock.yaml` 为准。历史 Next.js 13 学习材料保存在 [docs/nextjs-notes.md](docs/nextjs-notes.md)，不再作为当前工程运行指南。
 
-## 环境与运行 
+## 开箱运行
 
 要求 Node.js **24.14.0+（24 LTS）**、pnpm **10.32.0**。
 
 ```bash
 pnpm install --frozen-lockfile
-cp .env.example .env.local
-# 按后端和站点环境填写 .env.local
 pnpm dev
 ```
 
-开发地址：`http://localhost:9000`。
+打开 [http://localhost:9000](http://localhost:9000)。全新克隆在没有配置业务 API 时自动启用演示，首页会标明数据来自样例。行情可浏览 BTC 和 ETH，兑换支持 BTC、ETH 与 USD，首页也提供质押、定投和活动入口。演示接口为本地只读，真实登录、报名、下单和资金操作需要业务后端。
+
+接入自己的后端时，复制 `.env.example` 到 `.env.local`，填写业务 API 和站点域名，再运行 `pnpm dev`。开发时可设置 `TEMPLATE_DEMO=false` 强制使用接线模式，设置 `TEMPLATE_DEMO=true` 可单独预览样例。演示模式禁止搜索引擎索引。
+
+### 生产启动与部署
 
 ```bash
 pnpm lint
@@ -26,6 +28,16 @@ pnpm start
 ```
 
 生产启动端口为 `5000`（macOS AirPlay 可能占用此端口，本地可用 `pnpm exec next start -p 3100`）。CI 使用 Node.js 24 与冻结 pnpm 锁文件执行检查、构建和 Chromium 回归。`pnpm build:qa` 使用 `APP_ENV=qa`，不会错误地将 `NODE_ENV` 设置为 `test`。生产构建输出为 `dist/`，开发输出为 `.next/`。开发和构建使用 Next.js 16 默认 Turbopack；已移除旧 Webpack DefinePlugin 和手工 alias，改用公开环境变量白名单与 tsconfig paths。
+
+Vercel 使用 Next.js 预设和仓库根目录，在构建前配置环境变量。自托管可用 Node.js 运行上述生产命令，也可使用 Next.js standalone 输出。反向代理或部署平台可使用 `GET /api/health` 检查进程是否可响应。
+
+```bash
+NEXT_STANDALONE=true pnpm build:prod
+cp -R public dist/standalone/public
+mkdir -p dist/standalone/dist
+cp -R dist/static dist/standalone/dist/static
+HOSTNAME=0.0.0.0 PORT=5000 node dist/standalone/server.js
+```
 
 本项目需要 Next.js 服务端，不支持 `next export`。`pm2:start` 会重新安装依赖、删除并重建指定 PM2 进程，仅用于明确的部署操作，不用于本地验收。
 
@@ -121,6 +133,8 @@ pnpm build:prod
 pnpm exec playwright install chromium
 pnpm verify:e2e
 ```
+
+`E2E_TEMPLATE_MODE=true pnpm test:e2e` 验证无后端演示，包含语言页面、样例业务页、只读接口及演示模式禁止索引。两组浏览器验收分别在 CI 运行。
 
 默认自动启动本地只读 mock 后端（9099）及 Next 生产服务（127.0.0.1:3100），不复用占用端口的未知服务，覆盖多语言水合、导航、移动端首页、价格 SSR、SEO HTML 与 404；`E2E_BASE_URL` 可改为已经启动的受控验证环境。真实账号和资金操作不在 mock 验收范围内。
 
