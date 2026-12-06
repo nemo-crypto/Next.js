@@ -4,6 +4,12 @@
 
 框架版本按 npm 稳定发行版更新。实际安装版本见 `package.json` 和 `pnpm-lock.yaml`。历史 Next.js 13 学习材料保存在 [docs/nextjs-notes.md](docs/nextjs-notes.md)，不再作为当前工程运行指南。
 
+## 第一次动手
+
+1. 按下文安装依赖并运行 `pnpm dev`，打开 `http://localhost:9000`。首次学习可直接用 Demo mode。
+2. 在行情页切换 BTC 和 ETH，再切换语言。观察当前路径与界面文字各自如何变化。
+3. 想观察 SSR 数据失败时的页面反应，停止开发服务，运行 `pnpm dev:demo`，打开 `/demos/ssr` 体验慢响应和重试。[Demo 操作手册](docs/demos.md)
+
 ## 开箱运行
 
 先安装 [Git](https://git-scm.com/downloads) 和 [Node.js 24 LTS](https://nodejs.org/en/download)。在终端或 PowerShell 执行以下命令。Node.js 需要 24.14.0 或以上。
