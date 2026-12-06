@@ -6,9 +6,10 @@
 
 ## 第一次动手
 
-1. 按下文安装依赖并运行 `pnpm dev`，打开 `http://localhost:9000`。首次学习可直接用 Demo mode。
-2. 在行情页切换 BTC 和 ETH，再切换语言。观察当前路径与界面文字各自如何变化。
-3. 想观察 SSR 数据失败时的页面反应，停止开发服务，运行 `pnpm dev:demo`，打开 `/demos/ssr` 体验慢响应和重试。[Demo 操作手册](docs/demos.md)
+1. 先运行 `pnpm dev`，在一个语言版本打开行情，然后切换语言并复制新地址。用新标签页直接打开该地址，验证深链接和导航都能解析语言。
+2. 如果普通页面能开但 `/demos/ssr` 返回 404，停止当前进程后运行 `pnpm dev:demo` 再访问同一路径。若只有行情数据失败，核对 `API_URL` 和 `API_FUTURES` 所在环境。
+
+[Demo 操作手册](docs/demos.md)
 
 ## 开箱运行
 
