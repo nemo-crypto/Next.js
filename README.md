@@ -11,6 +11,12 @@
 
 [Demo 操作手册](docs/demos.md)
 
+### 验证一条多语言深链接
+
+从任意语言的行情页切换到另一个语言，复制切换后的完整 URL，在新标签页直接打开。对比页面首屏、地址栏语言段和当前导航项。
+
+直接访问和站内跳转应落在同一个语言版本。接着用模板模式用例对照无业务 API 时的行为。 [查看相关代码或说明](tests/e2e/template-mode.spec.ts)
+
 ## 开箱运行
 
 先安装 [Git](https://git-scm.com/downloads) 和 [Node.js 24 LTS](https://nodejs.org/en/download)。在终端或 PowerShell 执行以下命令。Node.js 需要 24.14.0 或以上。
