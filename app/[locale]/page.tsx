@@ -12,7 +12,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     const demo = process.env.NEXT_PUBLIC_TEMPLATE_DEMO === 'true';
     const languageNames = new Intl.DisplayNames([locale], { type: 'language' });
     const entries = [
-        [demo ? '/price/BTC' : '/price', 'price', 'title'], ['/converter', 'converter', 'seo.title'],
+        ['/price', 'price', 'title'], ['/converter', 'converter', 'seo.title'],
         ['/flexible-staking', 'flexible', 'list.sloganTitle'], ['/btr-lockup-staking', 'btrlockup', 'list.sloganTitle'],
         ['/btc-xrp-eth-trading-bot', 'autoinvest', 'tdk.title'], ['/staking/learn-staking', 'learnstaking', 'main.title'],
     ];
@@ -21,7 +21,11 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         title: translate(await getMessages(locale, namespace), key),
     })));
     if (demo) links.push(
+        { path: '/price/ETH', title: 'Ethereum price' },
         { path: '/converter/BTC-to-USD', title: 'BTC / USD' },
+        { path: '/converter/2-ETH-to-USD', title: 'Convert 2 ETH to USD' },
+        { path: '/flexible-staking/btc', title: 'BTC flexible staking' },
+        { path: '/btr-lockup-staking/btc', title: 'BTC lockup details' },
         { path: '/land/sample', title: 'Sample campaign' },
     );
     return <main className={styles.main}>

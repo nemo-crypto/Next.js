@@ -63,17 +63,15 @@ const PriceDetail = ({ coinName, coinDetail })  => {
     const fetchCoinList = useCallback(async () => {
         const fetchData = await getPriceCoinList();
         const coinList = fetchData?.code == 0 ? fetchData?.data?.baseCoins : [];
-        coinList.map((item, index) => !item.isOn && coinList.splice(index, 1));
-
-        setCoinList(coinList);
+        setCoinList(Array.isArray(coinList) ? coinList.filter(item => item?.isOn) : []);
     }, []);
     useEffect(() => {
         fetchCoinList();
     }, [fetchCoinList]);
 
     useEffect(() => {
-        const _width =window.innerWidth || e.target.innerWidth;
-        if (_width <= 750) {
+        const width = window.innerWidth;
+        if (width <= 750) {
             setIsMobileFlag(true)
         }
     },[])

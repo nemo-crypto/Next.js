@@ -43,7 +43,7 @@ export function templateFixture(path: string, query: URLSearchParams): { code: n
             } : null);
         }
         case 'exchange-web-gateway/coin/list':
-            return ok({ baseCoins: [] });
+            return ok({ baseCoins: tokenList.map(coin => ({ coinName: coin.name, isOn: true })) });
         case 'exchange-web-gateway/converter/mainInfo':
             return ok(conversion(query.get('key') ?? 'BTC-to-USD'));
         case 'exchange-web-gateway/converter/calculator':

@@ -1,21 +1,28 @@
 # Next.js App Router 多语言业务前端
 
-基于 **Next.js 16.4.6、React 19.3.1、TypeScript 6、App Router** 的多语言行情、兑换、质押、定投和活动前端。保留现有业务接口和页面 URL，服务端负责路由、语言资源、SEO 元数据及公开详情数据，客户端负责交互和登录后的业务操作。
+基于 **Next.js 16.5.0、React 19.3.1、TypeScript 6、App Router** 的多语言行情、兑换、质押、定投和活动前端。保留现有业务接口和页面 URL，服务端负责路由、语言资源、SEO 元数据及公开详情数据，客户端负责交互和登录后的业务操作。
 
-版本依据：2026-11-14 核对 npm stable，并验证工具链兼容范围；实际安装版本以 `package.json`、`pnpm-lock.yaml` 为准。历史 Next.js 13 学习材料保存在 [docs/nextjs-notes.md](docs/nextjs-notes.md)，不再作为当前工程运行指南。
+框架版本按 npm 稳定发行版更新。实际安装版本见 `package.json` 和 `pnpm-lock.yaml`。历史 Next.js 13 学习材料保存在 [docs/nextjs-notes.md](docs/nextjs-notes.md)，不再作为当前工程运行指南。
 
 ## 开箱运行
 
-要求 Node.js **24.14.0+（24 LTS）**、pnpm **10.32.0**。
+先安装 [Git](https://git-scm.com/downloads) 和 [Node.js 24 LTS](https://nodejs.org/en/download)。在终端或 PowerShell 执行以下命令。Node.js 需要 24.14.0 或以上。
 
 ```bash
+npm install -g pnpm@10.32.0
+git clone https://github.com/nemo-crypto/Next.js.git
+cd Next.js
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开 [http://localhost:9000](http://localhost:9000)。全新克隆在没有配置业务 API 时自动启用演示，首页会标明数据来自样例。行情可浏览 BTC 和 ETH，兑换支持 BTC、ETH 与 USD，首页也提供质押、定投和活动入口。演示接口为本地只读，真实登录、报名、下单和资金操作需要业务后端。
+打开 [http://localhost:9000](http://localhost:9000)。全新克隆在未配置业务 API 时会显示 **Demo mode**。从首页进入行情，切换 BTC 和 ETH，再打开兑换、质押、定投或活动。按 Ctrl+C 停止服务。
 
-接入自己的后端时，复制 `.env.example` 到 `.env.local`，填写业务 API 和站点域名，再运行 `pnpm dev`。开发时可设置 `TEMPLATE_DEMO=false` 强制使用接线模式，设置 `TEMPLATE_DEMO=true` 可单独预览样例。演示模式禁止搜索引擎索引。
+| 目标 | 文档 |
+| --- | --- |
+| 部署能分享的样例站，或接入业务 API 后上线 | [从零部署到 Vercel](docs/deploy.md) |
+| 逐项体验行情、兑换、质押、定投、多语言与 SSR | [Demo 操作手册](docs/demos.md) |
+| 理解服务端数据、路由与渲染结构 | [架构说明](docs/architecture-upgrade.md) |
 
 ### 生产启动与部署
 
@@ -134,7 +141,7 @@ pnpm exec playwright install chromium
 pnpm verify:e2e
 ```
 
-`E2E_TEMPLATE_MODE=true pnpm test:e2e` 验证无后端演示，包含语言页面、样例业务页、只读接口及演示模式禁止索引。两组浏览器验收分别在 CI 运行。
+`E2E_TEMPLATE_MODE=true pnpm test:e2e` 以生产构建验证无后端演示，包含语言页面、样例业务页、只读接口及演示模式禁止索引。两组浏览器验收分别在 CI 运行。
 
 默认自动启动本地只读 mock 后端（9099）及 Next 生产服务（127.0.0.1:3100），不复用占用端口的未知服务，覆盖多语言水合、导航、移动端首页、价格 SSR、SEO HTML 与 404；`E2E_BASE_URL` 可改为已经启动的受控验证环境。真实账号和资金操作不在 mock 验收范围内。
 
