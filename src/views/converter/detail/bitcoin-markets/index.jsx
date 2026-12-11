@@ -1,23 +1,32 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Image from '@components/image';
 import Link from '@src/components/localized-link';
 import { useRouter } from '@src/lib/navigation';
 import Style from './index.module.scss';
-import btc from '@static/images/converter/btc.png';
 import dynamic from 'next/dynamic';
-const LineCharts = dynamic(() => import('./lineChart'), { ssr: false })
 import StartBuying from '../start-buying';
 import { coinIconPath, formatDate, formatNumSplit, RESPONSIVE, legalIconPath } from '@utils/common';
 import { handelDecimal } from '@utils/decimal';
 import useTranslation from '@src/lib/i18n/client';
 import { getHistoryPriceLine, getMarkets } from '@service/converter';
+import { buildHistorySeries, emptyHistorySeries } from './chart-series';
+
+const LineCharts = dynamic(() => import('./lineChart'), { ssr: false });
+const timeTabList = [
+    { label: '1H', value: 'HOUR_1' },
+    { label: '24H', value: 'DAY_1' },
+    { label: '1W', value: 'WEEK_1' },
+    { label: '1M', value: 'MONTH_1' },
+    { label: '1Y', value: 'YEAR_1' },
+    { label: '3Y', value: 'YEAR_3' },
+];
 
 
 const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, moreFiat, moreAmount, fromCount, fromCoinName, toCoinName, resInfo, isMobile }) => {
 
-    const { t } = useTranslation('converter');
+    const { t, lang } = useTranslation('converter');
     const router = useRouter();
     const tabList = [
         { tabName: 'Spot', key: 1 },
@@ -44,19 +53,12 @@ const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, mo
     // Discover More Cryptocurrencies 
     const [isShowAll3, setIsShowAll3] = useState(false);
 
-    const [timeTabList, setTimeTabList] = useState([
-        { label: '1H', value: "HOUR_1", name: '1 hour' },
-        { label: '24H', value: "DAY_1", name: '24 hours' },
-        { label: '1W', value: "WEEK_1", name: '1 week' },
-        { label: '1M', value: "MONTH_1", name: '1 month' },
-        { label: '1Y', value: "YEAR_1", name: '1 year' },
-        { label: '3Y', value: "YEAR_3", name: '1 year' },
-    ])
-    const [curChartTab, setCurChartTab] = useState(1) // 1折线
-    const [curTimeTab, setCurTimeTab] = useState('HOUR_1')
-    const [curTime, setCurTime] = useState(timeTabList[0].name)
-    const [rose, setRose] = useState(0)
-    const [chartArray, setChartArray] = useState([])
+    const [curTimeTab, setCurTimeTab] = useState('HOUR_1');
+    const [history, setHistory] = useState(null);
+    const historyKey = JSON.stringify([fromCoinName, toCoinName, fromCount, curTimeTab]);
+    const canLoadHistory = Boolean(fromCount && fromCoinName && toCoinName);
+    const historyLoading = canLoadHistory && history?.key !== historyKey;
+    const series = !historyLoading && canLoadHistory ? history.series : emptyHistorySeries;
 
     useEffect(() => {
         if (document.documentElement.clientWidth <= RESPONSIVE.MD) {
@@ -68,32 +70,30 @@ const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, mo
     }, []);
 
     useEffect(() => {
-        if (fromCount) {
-            getHistoryPriceLineList(curTimeTab)
-        }
-    }, [fromCount]);
+        if (!canLoadHistory) return;
+        const controller = new AbortController();
+        getHistoryPriceLine({
+            coin: fromCoinName,
+            fiat: toCoinName,
+            amount: fromCount,
+            scale: curTimeTab,
+        }, { signal: controller.signal }).then(res => {
+            if (controller.signal.aborted) return;
+            const rows = res?.code === 0 && Array.isArray(res.data?.list) ? res.data.list : [];
+            setHistory({ key: historyKey, series: buildHistorySeries(rows) });
+        }).catch(() => {
+            if (!controller.signal.aborted) {
+                setHistory({ key: historyKey, series: emptyHistorySeries });
+            }
+        });
+        return () => controller.abort();
+    }, [canLoadHistory, historyKey, fromCoinName, toCoinName, fromCount, curTimeTab]);
 
     useEffect(() => {
         if (moreCryptocurrencyExchangeRate) {
             onTypeChange(curCryptab)
         }
     }, [moreCryptocurrencyExchangeRate]);
-
-    // 获取历史数据
-    const getHistoryPriceLineList = (scale_) => {
-        getHistoryPriceLine({
-            coin: fromCoinName,
-            fiat: toCoinName,
-            amount: fromCount,
-            scale: scale_
-        }).then(res => {
-            if (res.code === 0) {
-                setChartArray(res?.data?.list || [])
-                let rose_ = res?.data?.rose * 100 || 0
-                setRose(rose_)
-            };
-        });
-    }
 
     const getMarketsList = () => {
         getMarkets({
@@ -110,16 +110,6 @@ const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, mo
     const onTabChange = (index) => {
         setCurTab(index)
     }
-
-    const onTimeTabChange = (item) => {
-        setCurTimeTab(item?.value)
-        setCurTime(item?.name)
-        getHistoryPriceLineList(item?.value)
-    }
-
-    // const onChartTabChange = (value) => {
-    //     setCurChartTab(value)
-    // }
 
     const onTypeChange = (item) => {
         setCurCryptab(item)
@@ -208,7 +198,6 @@ const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, mo
                             coinFullName: resInfo?.baseCoin?.fullName,
                             fiatName: resInfo?.quoteCoin?.name?.toUpperCase(),
                         })}</div>
-                        {/* <div className={Style.desc}>BTC to USD rate today is <span>34,143.60</span> USD, down <span>1.78%</span> in the last 24 hours. Bitcoin (BTC) is trending upwards, increasing <span>29.99%</span> in the last 30 days.</div> */}
                         <div className={Style.desc}>{t('home.exchange_desc', {
                             amount: fromCount,
                             coinName: resInfo?.baseCoin?.name?.toUpperCase(),
@@ -220,33 +209,31 @@ const BitcoinMarkets = ({ moreCryptocurrency, moreCryptocurrencyExchangeRate, mo
                         })}</div>
                         <div className={Style.charts}>
                             <div className={Style.charts_header}>
-                                {/* <div className={Style.left}>
-                                    <Image width={32} height={32} src={coinIconPath(resInfo?.baseCoin?.name)} alt='coin' />
-                                    <span className={Style.name}>{resInfo?.baseCoin?.fullName}</span>
-                                    <span className={Style.count}>{formatNumSplit(resInfo?.baseToQuoteRate || 0)}</span>
-                                    <span className={rose > 0 ? Style.percent_positive : Style.percent_negative}>{rose > 0 ? '+' + rose : rose}%</span>
-                                    <span className={Style.times}>({curTime})</span>
-                                </div> */}
                                 <div className={Style.right}>
                                     <div className={Style.timeTab}>
-                                        {timeTabList.map((item, index) => {
-                                            return (
-                                                <div className={item?.value === curTimeTab ? Style.active : ''} key={index} onClick={() => onTimeTabChange(item)}>
-                                                    {item?.label}
-                                                </div>
-                                            )
-                                        })}
+                                        {timeTabList.map(({ value, label }) => (
+                                            <button
+                                                type="button"
+                                                key={value}
+                                                className={value === curTimeTab ? Style.active : ''}
+                                                aria-pressed={value === curTimeTab}
+                                                onClick={() => setCurTimeTab(value)}
+                                            >
+                                                {label}
+                                            </button>
+                                        ))}
                                     </div>
-                                    {/* <div className={Style.chartTab}>
-                                        <div onClick={() => onChartTabChange(1)} className={curChartTab === 1 ? Style.active : ''}><Image width={16} height={16} src={btc} alt='coin' /></div>
-                                        <div onClick={() => onChartTabChange(2)} className={curChartTab === 2 ? Style.active : ''}><Image width={16} height={16} src={btc} alt='coin' /></div>
-                                    </div> */}
                                 </div>
                             </div>
 
-                            <div className={Style.charts_main}>
+                            <div className={Style.charts_main} aria-busy={historyLoading}>
                                 <div className={Style.charts_info}>
-                                    <LineCharts array={chartArray} chartId={`chartId`} curChartTab={curChartTab} />
+                                    {history?.series.values.length > 0 && (
+                                        <LineCharts series={series} range={curTimeTab} locale={lang} />
+                                    )}
+                                    {!historyLoading && series.values.length === 0 && (
+                                        <p className={Style.chartEmpty} role="status">{t('common:other.noData')}</p>
+                                    )}
                                 </div>
                             </div>
                         </div>

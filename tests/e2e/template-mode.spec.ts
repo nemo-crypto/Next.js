@@ -52,3 +52,65 @@ test('a fresh template previews the business pages without a backend', async ({ 
     expect((await request.post('/api/template-demo/arcade-web/current/ppJoin')).status()).toBe(405);
     expect((await request.get('/api/template-demo/unknown')).status()).toBe(404);
 });
+
+test('converter chart keeps the latest range and reuses its canvas on resize', async ({ page }) => {
+    let releaseWeek: () => void = () => {};
+    let finishWeek: () => void = () => {};
+    const weekDelay = new Promise<void>(resolve => { releaseWeek = resolve; });
+    const weekFinished = new Promise<void>(resolve => { finishWeek = resolve; });
+    const chartErrors: string[] = [];
+    page.on('pageerror', error => chartErrors.push(error.message));
+
+    await page.route('**/converter/historyPrice?*', async route => {
+        const range = new URL(route.request().url()).searchParams.get('scale');
+        const isWeek = range === 'WEEK_1';
+        if (isWeek) await weekDelay;
+        try {
+            await route.fulfill({
+                json: { code: 0, data: { list: (isWeek ? [60, 15, 60] : range === 'DAY_1'
+                    ? [10, 50, 25] : [5, 10, 15]).map((close, index) => ({
+                    close,
+                    timestamp: 1_700_000_000_000 + index * 60_000,
+                })) } },
+            });
+        } finally {
+            if (isWeek) finishWeek();
+        }
+    });
+
+    await page.goto('/converter/BTC-to-USD');
+    const canvas = page.locator('#chartId canvas');
+    const hasPlottedLine = () => canvas.evaluate(element => {
+        const surface = element as HTMLCanvasElement;
+        const pixels = surface.getContext('2d')!.getImageData(0, 0, surface.width, surface.height).data;
+        return pixels.some((value, i) => i % 4 === 0 && value === 230 && pixels[i + 1] === 170 && pixels[i + 2] === 30);
+    });
+
+    await expect(canvas).toBeVisible();
+    await expect.poll(hasPlottedLine).toBe(true);
+    await canvas.evaluate(element => { element.dataset.originalCanvas = 'true'; });
+
+    const slowRequest = page.waitForRequest(request => request.url().includes('scale=WEEK_1'));
+    await page.getByRole('button', { name: '1W', exact: true }).click();
+    await slowRequest;
+    try {
+        const day = page.getByRole('button', { name: '24H', exact: true });
+        await day.focus();
+        await day.press('Enter');
+        await expect(day).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('[aria-busy="false"]').filter({ has: canvas })).toBeVisible();
+        await expect.poll(hasPlottedLine).toBe(true);
+        const dayChart = await canvas.evaluate(element => (element as HTMLCanvasElement).toDataURL());
+        releaseWeek();
+        await weekFinished;
+        await expect.poll(() => canvas.evaluate(element => (element as HTMLCanvasElement).toDataURL())).toBe(dayChart);
+
+        const desktopWidth = await canvas.getAttribute('width');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(canvas).not.toHaveAttribute('width', desktopWidth!);
+        await expect(canvas).toHaveAttribute('data-original-canvas', 'true');
+        expect(chartErrors).toEqual([]);
+    } finally {
+        releaseWeek();
+    }
+});

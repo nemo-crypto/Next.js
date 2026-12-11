@@ -201,7 +201,11 @@
                             display: flex;
                             align-items: center;
 
-                            div {
+                            button {
+                                border: 0;
+                                padding: 0;
+                                background: transparent;
+                                font: inherit;
                                 font-size: 14px;
                                 font-weight: 400;
                                 color: #828C9B;
@@ -210,7 +214,7 @@
                                 cursor: pointer;
                             }
 
-                            div.active {
+                            button.active {
                                 color: #D2A032;
                             }
                         }
@@ -244,6 +248,14 @@
 
                     .charts_info {
                         height: 100%;
+                    }
+
+                    .chartEmpty {
+                        display: grid;
+                        height: 100%;
+                        margin: 0;
+                        place-items: center;
+                        color: #657080;
                     }
                 }
             }
@@ -737,15 +749,11 @@
                                 display: flex;
                                 align-items: center;
 
-                                div {
+                                button {
                                     font-size: 12px;
                                     line-height: 12px;
                                     margin-right: 16px;
                                 }
-
-                                // div.active {
-                                //     color: #D2A032;
-                                // }
                             }
 
                             .chartTab {

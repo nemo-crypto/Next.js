@@ -64,8 +64,8 @@ request.interceptors.response.use(response => {
     // 不吞错，不让调用方 Promise 永远处于 pending；由业务决定重试或提示。
     return Promise.reject(error);
 });
-export async function get(url, params = {}, headers = {}) {
-    return (await request.get(url, { params, headers })).data;
+export async function get(url, params = {}, headers = {}, { signal } = {}) {
+    return (await request.get(url, { params, headers, signal })).data;
 }
 export async function post(url, params = {}, headers = {}) {
     return (await request.post(url, querystring.stringify(params, { indices: false }), { headers })).data;

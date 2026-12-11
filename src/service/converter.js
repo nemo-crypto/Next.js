@@ -24,8 +24,8 @@ export function getCoinName() {
 };
 
 // 历史数据 折线
-export function getHistoryPriceLine(params) {
-    return get(GET_HISTORY_LINE, params);
+export function getHistoryPriceLine(params, options) {
+    return get(GET_HISTORY_LINE, params, undefined, options);
 };
 
 // topCryptoAssets
