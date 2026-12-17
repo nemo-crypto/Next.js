@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test('static candles, OHLC and deep links work without JavaScript', async ({ browser, baseURL }) => {
@@ -161,4 +162,34 @@ test('immediate pause preserves the replay source across resume and step', async
     await button('Resume').click();
     await expect(page.getByText('120 candles')).toBeVisible({ timeout: 15000 });
     await expect(button('Start replay')).toBeEnabled();
+});
+
+test('bands follow replay, export excludes future bars and includes paginated history after reset', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/demos/trading');
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    async function exportRows(mode: string) {
+        const pending = page.waitForEvent('download');
+        await button('Export CSV').click();
+        const file = await pending;
+        expect(file.suggestedFilename()).toMatch(new RegExp('^BTCUSDT-15m-' + mode + '-[0-9]+[.]csv$'));
+        return (await readFile(await file.path(), 'utf8')).trim().split('\r\n').slice(1);
+    }
+    await button('BB20').click();
+    await expect(button('BB20')).toHaveAttribute('aria-pressed', 'true');
+    await button('Load earlier').click();
+    await expect(page.getByText('240 candles')).toBeVisible();
+    await button('Step').click();
+    const replay = await exportRows('replay');
+    expect(replay).toHaveLength(211);
+    await button('Reset').click();
+    const all = await exportRows('sample');
+    expect(all).toHaveLength(240);
+    expect(replay.slice(0, 210)).toEqual(all.slice(0, 210));
+    expect(replay[210].split(',')[0]).toBe(all[210].split(',')[0]);
+    expect(Number(replay[210].split(',')[5])).toBe(Number(all[210].split(',')[5]) / 4);
+    await button('BB20').click();
+    await expect(button('BB20')).toHaveAttribute('aria-pressed', 'false');
+    expect(errors).toEqual([]);
 });

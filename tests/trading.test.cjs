@@ -158,3 +158,34 @@ test('alerts include a touch or gap in either direction, excluding departures', 
     assert.ok(!crosses(110, 100, 110));
     assert.ok(!crosses(120, 115, 110));
 });
+
+const { bandsAt, candleCsv } = load('src/lib/trading/analysis.ts');
+test('bands use a rolling population deviation without future closes or warm-up zeroes', () => {
+    const bars = Array.from({ length: 21 }, (_, i) => ({ close: i % 2 ? 12 : 8 }));
+    bars[20].close = 100;
+    assert.equal(bandsAt(bars, 18), null);
+    const band = bandsAt(bars, 19);
+    assert.equal(band.middle, 10);
+    assert.equal(band.upper, 14);
+    assert.equal(band.lower, 6);
+    assert.equal(bandsAt(bars, 20).middle, 14.6);
+    assert.equal(bandsAt(Array(20).fill({ close: 100 }), 19).lower, 100);
+});
+test('CSV only exports the supplied window in UTC, with blank warm-up columns', () => {
+    const bars = sample('BTCUSDT', '15m', t).slice(0, 91);
+    const rows = candleCsv(bars).trim().split('\r\n');
+    assert.equal(rows.length, 92);
+    assert.equal(rows[19].split(',').length, 9);
+    assert.ok(rows[19].endsWith(',,,'));
+    assert.equal(Number(rows[20].split(',')[6]), average(bars, 19));
+    assert.equal(rows.at(-1).split(',')[0], new Date(bars.at(-1).time * 1000).toISOString());
+});
+test('reconnect cannot roll back to an older bucket or lower cumulative volume', () => {
+    const bars = sample('BTCUSDT', '1m', t);
+    const old = sample('BTCUSDT', '1m', t - 60000);
+    assert.equal(marketModule.reconcile(bars, old, '1m'), bars);
+    const stale = bars.slice();
+    stale[119] = { ...bars[119], volume: 0 };
+    assert.equal(marketModule.reconcile(bars, stale, '1m'), bars);
+    assert.throws(() => parseBar([8640000000060000, 1, 1, 1, 1, 1], '1m'));
+});

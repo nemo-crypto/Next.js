@@ -1,6 +1,6 @@
 import { historyFor, merge, parseBar, type Bar, type Pair, type Interval } from '@src/lib/trading/market';
 
-export type Status = 'Snapshot' | 'Live' | 'Reconnecting' | 'Paused';
+export type Status = 'Snapshot' | 'Live' | 'Reconnecting' | 'Paused' | 'Offline';
 
 // 首次订阅、重连和标签页恢复都先开流，再补齐连接期间的快照。
 export function subscribe(
@@ -18,6 +18,11 @@ export function subscribe(
             status('Paused');
             return;
         }
+        if (navigator.onLine === false) {
+            status('Offline');
+            return;
+        }
+        status(attempt ? 'Reconnecting' : 'Snapshot');
         const socket = new WebSocket(
             'wss://data-stream.binance.vision/ws/' + pair.toLowerCase() + '@kline_' + period
         );
@@ -73,8 +78,12 @@ export function subscribe(
         };
     }
     connect();
+    window.addEventListener('online', connect);
+    window.addEventListener('offline', connect);
     document.addEventListener('visibilitychange', connect);
     return () => {
+        window.removeEventListener('online', connect);
+        window.removeEventListener('offline', connect);
         document.removeEventListener('visibilitychange', connect);
         stop();
     };

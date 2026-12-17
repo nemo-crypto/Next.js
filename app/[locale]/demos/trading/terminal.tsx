@@ -74,6 +74,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
     const [replay, setReplay] = useState<'Start replay' | 'Pause' | 'Resume'>('Start replay');
+    const [bands, setBands] = useState(false);
     const [ma, setMa] = useState(true);
     const controls = useRef<{
         older: () => void;
@@ -82,6 +83,8 @@ export default function Terminal({ snapshot, pair, period }: Props) {
         speed: (factor: number) => void;
         reset: () => void;
         fit: () => void;
+        bands: (on: boolean) => void;
+        download: () => void;
         toggle: (on: boolean) => void;
     } | null>(null);
     const levels = useRef<[string, string, string]>([price, '', '']);
@@ -98,6 +101,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
         setReady(false);
         setFailed(false);
         setMa(true);
+        setBands(false);
         setReplay('Start replay');
         setStatus('Snapshot');
         chartModule
@@ -135,6 +139,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                     priceLineVisible: false,
                     lastValueVisible: false,
                 });
+                let overlay: ReturnType<typeof tv.createBands> | undefined;
                 let current = initial;
                 let replaySource: Bar[] | undefined;
                 const markers = ['Limit', 'TP', 'SL'].map((title, i) =>
@@ -174,6 +179,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                         if (i >= 19) line.update(mean(bars, i));
                         if (cursorTime === bars[i].time) setCursor(bars[i]);
                     }
+                    overlay?.update(bars, reset);
                     setLast(bars[i]);
                 };
                 update(initial.slice(), true);
@@ -284,6 +290,15 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                         }
                     },
                     reset,
+                    bands(on) {
+                        overlay?.remove();
+                        overlay = on ? tv.createBands(chart) : undefined;
+                        overlay?.update(current, true);
+                    },
+                    download() {
+                        const mode = live ? 'public' : replaySource ? 'replay' : 'sample';
+                        tv.downloadCandles(current, [pair, period, mode, current[current.length - 1].time].join('-'));
+                    },
                     toggle: (visible) => line.applyOptions({ visible }),
                 };
                 if (!live) unsubscribe = () => window.clearInterval(timer);
@@ -364,6 +379,13 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                             >
                                 MA20
                             </button>
+                            <button disabled={!ready} aria-pressed={bands} title="20 closes · ±2 standard deviations"
+                                onClick={() => {
+                                    controls.current?.bands(!bands);
+                                    setBands(!bands);
+                                }}>
+                                BB20
+                            </button>
                             <button disabled={!ready} onClick={() => controls.current?.fit()}>
                                 Fit
                             </button>
@@ -390,6 +412,9 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                                   : 'Load earlier'}
                         </button>
                         <span>{count} candles</span>
+                        <button disabled={!ready || paging === 'loading'} onClick={() => controls.current?.download()}>
+                            Export CSV
+                        </button>
                         <time dateTime={new Date(bar.time * 1000).toISOString()}>
                             {cursor ? 'Cursor' : 'Latest'} ·{' '}
                             {new Date(bar.time * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC

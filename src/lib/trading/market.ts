@@ -17,6 +17,11 @@ export function unpack([time, open, high, low, close, volume]: WireBar): Bar {
 
 // 重连采用新快照覆盖重叠区。长时间离线导致断档时舍弃旧区间。
 export function reconcile(current: Bar[], fresh: Bar[], period: Interval) {
+    const last = current.at(-1);
+    const latest = fresh[fresh.length - 1];
+    // REST 节点滞后时保留本地窗口，等后续实时更新补齐。
+    if (last && (latest.time < last.time || (latest.time === last.time && latest.volume < last.volume)))
+        return current;
     const first = fresh[0].time;
     const prefix = current.filter((row) => row.time < first);
     if (!prefix.length || prefix[prefix.length - 1].time + intervals[period] !== first) return fresh;
@@ -52,6 +57,7 @@ export function parseBar(raw: unknown, period: Interval): Bar {
         raw.length < 6 ||
         !Number.isSafeInteger(ms) ||
         ms <= 0 ||
+        ms > 8640000000000000 ||
         ms % (intervals[period] * 1000) ||
         ![open, high, low, close, volume].every(Number.isFinite) ||
         low <= 0 ||
