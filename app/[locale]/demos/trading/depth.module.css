@@ -1,0 +1,28 @@
+.panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px;
+    overflow-wrap: anywhere;
+}
+.panel .ask, .panel .bid, .columns {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    width: 100%;
+    text-align: right;
+    position: relative;
+    padding: 6px;
+    background: transparent;
+    font-size: clamp(12px, 3vw, 15px);
+}
+.panel i {
+    position: absolute;
+    inset: 1px 0;
+    background: var(--tone);
+    opacity: .13;
+    transform-origin: right;
+}
+.panel span:first-of-type { text-align: left; color: var(--tone); }
+.ask { --tone: #ff9fa8; }
+.bid { --tone: var(--mint); }
+.panel p { margin: 8px 0; }
+.panel [role='alert'] { color: #f9be65; }

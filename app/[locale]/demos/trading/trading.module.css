@@ -227,3 +227,19 @@
         flex: 1 0 auto;
     }
 }
+.tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+    color: var(--mint);
+}
+.actions select {
+    border: 1px solid var(--border);
+    background: #192735;
+    color: #bed0de;
+    border-radius: 8px;
+    min-height: 40px;
+    padding: 0 8px;
+}

@@ -25,3 +25,7 @@ export function preview(price: string, qty: string, buy: boolean, tp: string, sl
         ratio: reward.div(risk).toFixed(2),
     };
 }
+
+export function crosses(previous: number, next: number, target: number) {
+    return (previous < target && next >= target) || (previous > target && next <= target);
+}

@@ -127,3 +127,34 @@ test('only simultaneous identical snapshots share work, errors never poison late
     assert.deepEqual(responses, [[2], [2], [3], [4]]);
     assert.deepEqual(await read('BTCUSDT', '1m'), [5]);
 });
+
+const { crosses } = load('src/lib/trading/preview.ts');
+const { ladder, sweep } = load('src/lib/trading/execution.ts');
+test('sweep uses individual levels, exact fractional fills and quote fees on both sides', () => {
+    const asks = ladder(100, true, 0.1);
+    assert.equal(asks[1].total, '0.3');
+    const buy = sweep(asks, '0.25', '10', true);
+    assert.equal(buy.used, 2);
+    assert.equal(buy.average, '100.0160');
+    assert.equal(buy.fee, '0.02500400');
+    assert.equal(buy.net, '25.02900400');
+    assert.equal(buy.impact, '0.60');
+    const sell = sweep(ladder(100, false, 0.1), '0.25', '10', false);
+    assert.equal(sell.net, '24.97100400');
+    assert.equal(sell.average, '99.9840');
+});
+test('depth exhaustion only charges filled size and invalid inputs are rejected', () => {
+    const asks = ladder(100, true, 0.01);
+    const partial = sweep(asks, '1', '0', true);
+    assert.equal(partial.filled, '0.21');
+    assert.equal(partial.remaining, '0.79');
+    assert.equal(partial.net, sweep(asks, '0.21', '0', true).net);
+    for (const invalid of ['0', '-1', '1e3', '0.000000001', '']) assert.equal(sweep(asks, invalid, '0', true), null);
+    for (const fee of ['101', '-1', '1.1', '']) assert.equal(sweep(asks, '1', fee, true), null);
+});
+test('alerts include a touch or gap in either direction, excluding departures', () => {
+    assert.ok(crosses(100, 110, 110));
+    assert.ok(crosses(120, 90, 110));
+    assert.ok(!crosses(110, 100, 110));
+    assert.ok(!crosses(120, 115, 110));
+});

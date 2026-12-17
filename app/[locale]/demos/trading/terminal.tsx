@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import type { UTCTimestamp } from 'lightweight-charts';
-import { isPrice } from '@src/lib/trading/preview';
+import { isPrice, crosses } from '@src/lib/trading/preview';
 import Ticket from './ticket';
 import Snapshot from './snapshot';
 import {
@@ -52,6 +52,23 @@ export default function Terminal({ snapshot, pair, period }: Props) {
     const host = useRef<HTMLDivElement>(null);
     const [last, setLast] = useState(initial[initial.length - 1]);
     const [price, setPrice] = useState(last.close.toFixed(2));
+    const [Depth, setDepth] = useState<typeof import('./depth').default>();
+    const [depthState, setDepthState] = useState<'closed' | 'open' | 'loading' | 'error'>('closed');
+    async function toggleDepth() {
+        if (!Depth) {
+            setDepthState('loading');
+            try {
+                const depthModule = await import('./depth');
+                setDepth(() => depthModule.default);
+            } catch {
+                setDepthState('error');
+                return;
+            }
+        }
+        setDepthState(depthState === 'open' ? 'closed' : 'open');
+    }
+    const threshold = useRef<number | null>(null);
+    const [notice, setNotice] = useState('');
     const [cursor, setCursor] = useState<Bar>();
     const [status, setStatus] = useState<Status>('Snapshot');
     const [ready, setReady] = useState(false);
@@ -61,7 +78,8 @@ export default function Terminal({ snapshot, pair, period }: Props) {
     const controls = useRef<{
         older: () => void;
         mark: (price: string, tp: string, sl: string) => void;
-        play: () => void;
+        play: (single?: boolean) => void;
+        speed: (factor: number) => void;
         reset: () => void;
         fit: () => void;
         toggle: (on: boolean) => void;
@@ -118,7 +136,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                     lastValueVisible: false,
                 });
                 let current = initial;
-                let replaySource = initial;
+                let replaySource: Bar[] | undefined;
                 const markers = ['Limit', 'TP', 'SL'].map((title, i) =>
                     sticks.createPriceLine({
                         price: initial[initial.length - 1].close,
@@ -163,7 +181,7 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                 fit();
                 let pending = false;
                 async function older() {
-                    if (pending || current.length >= historyLimit || step) return;
+                    if (pending || current.length >= historyLimit || replaySource) return;
                     pending = true;
                     setPaging('loading');
                     const first = current[0].time;
@@ -196,51 +214,61 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                     update(reconcile(current, bars, period), true);
                 }
                 function receiveTick(bar: Bar) {
+                    const previous = current[current.length - 1].close;
                     const change = applyTick(current, bar, period);
                     if (change === 'skip') return false;
+                    const target = threshold.current;
+                    if (target !== null && crosses(previous, bar.close, target)) {
+                        threshold.current = null;
+                        setNotice('Crossed ' + target.toFixed(2) + ' USDT');
+                    }
                     if (change === 'append') setCount(current.length);
                     update(current, change === 'trim');
                     return true;
                 }
                 let step = 0;
                 let timer: number | undefined;
-                function reset() {
+                let speed = 1;
+                function pause() {
                     window.clearInterval(timer);
                     timer = undefined;
+                    setReplay('Resume');
+                }
+                function reset() {
+                    pause();
                     step = 0;
-                    update(replaySource, true);
+                    if (replaySource) update(replaySource, true);
+                    replaySource = undefined;
                     fit();
                     setReplay('Start replay');
                 }
-                function play() {
-                    if (timer !== undefined) {
-                        window.clearInterval(timer);
-                        timer = undefined;
-                        setReplay('Resume');
-                        return;
-                    }
-                    if (!step) replaySource = current;
-                    const start = replaySource.length - 30;
-                    if (!step) {
-                        update(replaySource.slice(0, start), true);
+                function advance() {
+                    if (!replaySource) return;
+                    const target = replaySource[replaySource.length - 30 + Math.floor(step / 4)];
+                    const fraction = ((step % 4) + 1) / 4;
+                    const close = target.open + fraction * (target.close - target.open);
+                    receiveTick(fraction === 1 ? target : {
+                        ...target, close,
+                        high: Math.max(target.open, close),
+                        low: Math.min(target.open, close),
+                        volume: target.volume * fraction,
+                    });
+                    if (++step === 120) reset();
+                }
+                function play(single = false) {
+                    if (timer !== undefined) return pause();
+                    if (!replaySource) {
+                        replaySource = current;
+                        update(current.slice(0, -30), true);
                         fit();
                     }
+                    if (single) {
+                        setReplay('Resume');
+                        advance();
+                        return;
+                    }
                     setReplay('Pause');
-                    timer = window.setInterval(() => {
-                        const i = start + Math.floor(step / 4);
-                        const target = replaySource[i];
-                        const fraction = ((step % 4) + 1) / 4;
-                        const close = target.open + fraction * (target.close - target.open);
-                        const partial = {
-                            ...target,
-                            close,
-                            high: Math.max(target.open, close),
-                            low: Math.min(target.open, close),
-                            volume: target.volume * fraction,
-                        };
-                        receiveTick(fraction === 1 ? target : partial);
-                        if (++step === 120) reset();
-                    }, 250);
+                    timer = window.setInterval(advance, 250 / speed);
                 }
                 markLevels(...levels.current);
                 controls.current = {
@@ -248,6 +276,13 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                     mark: markLevels,
                     fit,
                     play,
+                    speed(factor) {
+                        speed = factor;
+                        if (timer !== undefined) {
+                            window.clearInterval(timer);
+                            timer = window.setInterval(advance, 250 / speed);
+                        }
+                    },
                     reset,
                     toggle: (visible) => line.applyOptions({ visible }),
                 };
@@ -305,6 +340,12 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                                     >
                                         {replay}
                                     </button>
+                                    <button disabled={!ready || paging === 'loading' || replay === 'Pause'}
+                                        onClick={() => controls.current?.play(true)}>Step</button>
+                                    <select aria-label="Replay speed" disabled={!ready}
+                                        onChange={e => controls.current?.speed(Number(e.target.value))}>
+                                        {[1, 2, 4].map(n => <option key={n} value={n}>{n}×</option>)}
+                                    </select>
                                     <button
                                         disabled={!ready || replay === 'Start replay'}
                                         onClick={() => controls.current?.reset()}
@@ -368,6 +409,23 @@ export default function Terminal({ snapshot, pair, period }: Props) {
                     <Ticket mark={mark} price={price} setPrice={setPrice} pair={pair} />
                 </fieldset>
             </div>
+            <div className={css.tools}>
+                <button disabled={!ready || depthState === 'loading'} aria-pressed={depthState === 'open'}
+                    onClick={toggleDepth}>
+                    {depthState === 'loading' ? 'Loading depth…' : depthState === 'error' ? 'Retry depth' : 'Simulated depth & fills'}
+                </button>
+                <button disabled={!ready || !isPrice(price) || Number(price) === last.close}
+                    onClick={() => {
+                        threshold.current = Number(price);
+                        setNotice('Watching ' + Number(price).toFixed(2) + ' USDT');
+                    }}>Alert at limit</button>
+                {notice && <button onClick={() => {
+                    threshold.current = null;
+                    setNotice('');
+                }}>Clear alert</button>}
+                <span aria-live="polite">{notice}</span>
+            </div>
+            {Depth && depthState === 'open' && <Depth mid={last.close} pair={pair} pick={setPrice} />}
         </>
     );
 }

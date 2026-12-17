@@ -118,3 +118,47 @@ test('chart startup failure leaves the server chart and a way to reload', async 
     await expect(page.getByRole('button', { name: 'Preview only' })).toBeDisabled();
     await expect(page.getByRole('link', { name: 'Reload chart' })).toBeVisible();
 });
+
+test('mobile depth, price selection, partial fill and local alert isolation', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/demos/trading');
+    const toggle = page.getByRole('button', { name: 'Simulated depth & fills' });
+    await expect(page.getByLabel('Market size')).toHaveCount(0);
+    await toggle.click();
+    const ask = page.getByRole('button', { name: /from asks/ }).last();
+    const price = await ask.locator('span').first().innerText();
+    await ask.click();
+    await expect(page.getByLabel(/Limit price/)).toHaveValue(price);
+    await page.getByText('Alert at limit').click();
+    await expect(page.getByText('Watching ' + price + ' USDT')).toBeVisible();
+    await page.getByLabel('Market size').fill('1');
+    await expect(page.getByText(/Unfilled 0.79 BTC/)).toBeVisible();
+    await page.getByText('Sell bids').click();
+    await expect(page.getByText(/^Receive ·/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await page.getByRole('link', { name: 'ETH/USDT' }).click();
+    await expect(page.getByRole('heading', { name: 'ETHUSDT' })).toBeVisible();
+    await expect(page.getByText(/Watching/)).toHaveCount(0);
+    await expect(page.getByLabel('Market size')).toHaveCount(0);
+});
+
+test('immediate pause preserves the replay source across resume and step', async ({ page }) => {
+    await page.goto('/demos/trading');
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(button('Start replay')).toBeEnabled();
+    await page.evaluate(async () => {
+        for (const name of ['Start replay', 'Pause', 'Resume', 'Pause']) {
+            Array.from(document.querySelectorAll('main button')).find(b => b.textContent === name)?.dispatchEvent(
+                new MouseEvent('click', { bubbles: true })
+            );
+            await Promise.resolve();
+        }
+    });
+    await expect(page.getByText('90 candles')).toBeVisible();
+    await button('Step').click();
+    await expect(page.getByText('91 candles')).toBeVisible();
+    await page.getByLabel('Replay speed').selectOption('4');
+    await button('Resume').click();
+    await expect(page.getByText('120 candles')).toBeVisible({ timeout: 15000 });
+    await expect(button('Start replay')).toBeEnabled();
+});
