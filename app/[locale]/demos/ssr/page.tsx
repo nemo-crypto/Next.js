@@ -42,7 +42,7 @@ export default async function Page({ params, searchParams }: Props) {
     const content = scenario === 'slow' ? <Articles scenario={scenario} locale={locale} /> : await Articles({ scenario, locale });
     return <main lang='en' className={styles.main}>
         <div className={styles.wrap}>
-            <header className={styles.header}><Link href={localizedPath('/', locale)}>← Back home</Link><span>EXPERIENCE LAB / 01</span></header>
+            <header className={styles.header}><Link href={localizedPath('/', locale)}>← Back home</Link><Link href={localizedPath('/demos/trading', locale)} prefetch={false}>TradingView chart lab →</Link></header>
             <div className={styles.hero}>
                 <p className={styles.eyebrow}>NEXT.JS · APP ROUTER · REACT SERVER COMPONENTS</p>
                 <h1>Fast to arrive.<br /><span>Ready to interact.</span></h1>

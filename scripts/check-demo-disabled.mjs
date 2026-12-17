@@ -24,7 +24,7 @@ try {
         await delay(100);
     }
     assert.ok(ready, 'Temporary verification server did not start');
-    for (const path of ['/demos/ssr', '/ko/demos/ssr', '/api/template-demo/exchange-web-gateway/converter/mainInfo']) {
+    for (const path of ['/demos/ssr', '/ko/demos/ssr', '/demos/trading', '/ko/demos/trading', '/api/template-demo/exchange-web-gateway/converter/mainInfo']) {
         const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(5000) });
         assert.equal(response.status, 404, path);
         await response.arrayBuffer();

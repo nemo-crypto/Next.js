@@ -15,6 +15,10 @@
 
 表单展示与固定样例适合课堂演示。真实订单、报名、账户余额和实时价格需要对应业务 API。
 
+## TradingView 交易实验
+
+使用 `pnpm dev:demo` 打开 [/demos/trading](http://localhost:9000/demos/trading)。[操作步骤及公开行情接入](trading.md)
+
 ## 服务端渲染实验
 
 停止原开发服务，再运行 `pnpm dev:demo`。打开 [SSR 实验](http://localhost:9000/demos/ssr)。选择正常、慢响应或失败场景，观察服务端内容、错误反馈和重试。切换到手机宽度测试布局、键盘操作和明暗主题。实验页通过 `SSR_DEMOS_ENABLED` 单独开启。 [SSR 实验说明](ssr-seo-security-ux.md)

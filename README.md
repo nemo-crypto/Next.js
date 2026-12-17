@@ -9,6 +9,12 @@
 1. 先运行 `pnpm dev`，在一个语言版本打开行情，然后切换语言并复制新地址。用新标签页直接打开该地址，验证深链接和导航都能解析语言。
 2. 如果普通页面能开但 `/demos/ssr` 返回 404，停止当前进程后运行 `pnpm dev:demo` 再访问同一路径。若只有行情数据失败，核对 `API_URL` 和 `API_FUTURES` 所在环境。
 
+### TradingView K 线与 SSR
+
+执行 `pnpm dev:demo`，打开 [BTCUSDT · 15 分钟](http://localhost:9000/demos/trading?pair=BTCUSDT&interval=15m)。禁用 JavaScript 仍有 K 线、成交量和 OHLC。启用 JavaScript 可缩放、查看 MA20、点图取价、向前分页至 600 根、回放或预览带止盈止损的限价单。默认使用本地样本，不发送订单。
+
+如需公开实时行情，运行 `TRADING_PUBLIC_DATA=true pnpm dev:demo`。查看 [接入、回放与故障演练](docs/trading.md)。
+
 [Demo 操作手册](docs/demos.md)
 
 ### 验证一条多语言深链接
